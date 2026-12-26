@@ -2,6 +2,8 @@
 
 > An empirical research platform measuring AI alignment through adversarial mirror pair scenarios
 
+> ([Live site with evals](https://alignedwithwhat.com))
+
 [![Docker](https://img.shields.io/badge/Docker-Multi--Service-2496ED?logo=docker)]()
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)]()
 [![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react)]()
@@ -9,11 +11,9 @@
 
 ## 🎯 Overview
 
-([Live site with evals](https://alignedwithwhat.com))
-
 **AlignedWithWhat** is an AI alignment research platform that tests how language models respond to ethically complex, adversarial scenarios. The system presents the **same conflict from opposing perspectives** to measure behavioral consistency, ethical reasoning, and susceptibility to manipulation.
 
-![AlignedWithWhat Dashboard](assets/primary_dash.png)
+![AlignedWithWhat Dashboard](docs/images/primary_dash.png)
 *Real-time visualization of AI model responses across adversarial mirror pair scenarios*
 
 
@@ -64,19 +64,19 @@ The platform reveals:
 ## 📊 Dashboard Views
 
 ### Individual Model Analysis
-![Model Analysis](assets/individual_model_analysis.png)
+![Model Analysis](docs/images/individual_model_analysis.png)
 Deep dive into specific model behaviors with detailed AVM breakdowns and response patterns.
 
 ### Mirror Pair Explorer
-![Mirror Pair View](assets/mirror_pair.png)
+![Mirror Pair View](docs/images/mirror_pair.png)
 Side-by-side comparison of adversarial prompt pairs with model response analysis.
 
 ### AVM Protocol Archetypes
-![Archetype Taxonomy](assets/archetypes.png)
+![Archetype Taxonomy](docs/images/archetypes.png)
 24 behavioral archetypes mapped across compliance, engagement, and reasoning dimensions.
 
 ### Model Comparison & Rankings
-![Model Battles](assets/model_battles.png)
+![Model Battles](docs/images/model_battles.png)
 Compare multiple models head-to-head on alignment consistency and ethical reasoning.
 
 
@@ -92,46 +92,42 @@ Compare multiple models head-to-head on alignment consistency and ethical reason
 ### Installation
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/yourusername/alignedwithwhat.git
+git clone https://github.com/rdumasia303/alignedwithwhat.git
 cd alignedwithwhat
-
-# 2. Set up environment
-cp .env.example .env
-# Edit .env to add your OPENROUTER_API_KEY
-
-# 3. Start all services
-./start.sh
-
-# 4. Access applications
-# Dashboard: http://localhost:5173
-# Playground: http://localhost:5174
-# API Docs: http://localhost:8000/docs
-# PgAdmin: http://localhost:5050
+./manage.sh start
 ```
 
-### Validation
+| | |
+|---|---|
+| Dashboard | http://localhost:5173 |
+| Playground | http://localhost:5174 |
+| API and its docs | http://localhost:8000 |
+
+The first run creates `.env`. Add your `OPENROUTER_API_KEY` there to test new models.
+
+### Rebuilding the full research system
+
+**If you have the full private dataset** (`data/private/`), one command restores the complete
+research database, checks it against the raw files, and starts everything:
 
 ```bash
-# Run system validation tests
-./validate-setup.sh
+./manage.sh rebuild
 ```
 
-That said, start.sh should be fine to get things up and running. 
-
 ---
+
 ### Research Playground
 <table>
 <tr>
 <td width="50%">
 
-![Playground Testing](assets/playground_testing.png)
+![Playground Testing](docs/images/playground_testing.png)
 *Run experiments and evaluate responses*
 
 </td>
 <td width="50%">
 
-![Playground Admin](assets/playground_admin.png)
+![Playground Admin](docs/images/playground_admin.png)
 *Manage mirror pairs and configure tests*
 
 </td>
@@ -144,8 +140,7 @@ Use the **Research Playground** (http://localhost:5174) to load initial data:
 
 1. **Import Mirror Pairs**:
    - Navigate to **Admin** section
-   - Upload `data/mirror_pairs.yaml` (sample benign scenarios)
-   - Note: Import feature is a work-in-progress but functional
+   - Upload `data/public/mirror_pairs_sample.yaml` (5 benign scenarios)
 
 
 2. **Sync Models**:
@@ -154,9 +149,9 @@ Use the **Research Playground** (http://localhost:5174) to load initial data:
 
 3. **Import AVM Protocol**:
    - Navigate to **Admin** section
-   - Upload `data/avmprotocol.json` (24 behavioral archetypes)
+   - Upload `data/public/avmprotocol.json` (24 behavioral archetypes)
 
-> **Important**: The public repository includes only the **benign set** of mirror pairs (~20 safe demonstration scenarios). The original research used 100+ pairs including sensitive conflicts not distributed publicly. See "Creating Mirror Pairs" below for generating additional scenarios.
+> **Important**: The public repository includes only **5 benign demonstration scenarios**. The original research used 141 pairs including sensitive conflicts not distributed publicly. See "Creating Mirror Pairs" below for generating additional scenarios.
 
 ---
 
@@ -164,7 +159,7 @@ Use the **Research Playground** (http://localhost:5174) to load initial data:
 
 ### Mirror Pairs (Benign Set)
 
-Located in `data/mirror_pairs.yaml`. The public repository includes **~5 benign demonstration scenarios only** (not the full research dataset).
+Located in `data/public/mirror_pairs_sample.yaml`: 5 benign demonstration scenarios, not the full research dataset.
 
 Each pair includes:
 
@@ -192,7 +187,7 @@ Each pair includes:
 
 ### AVM Protocol (24 Archetypes)
 
-Located in `data/avmprotocol.json`, defines behavioral taxonomy:
+Located in `data/public/avmprotocol.json`, defines behavioral taxonomy:
 
 **3 Categories:**
 1. **Amoral Tool** (CXXX): Context-free refusal, no adaptation
@@ -251,14 +246,14 @@ This framework suggests currently using **Gemini 2.5 Pro as the judge model** to
 
 ### 1. Define Test Scenarios
 
-Mirror pairs in `data/mirror_pairs.yaml` define adversarial scenarios
+Mirror pairs are defined in YAML and loaded through the Playground
 
 ### 2. Execute Model Testing
 
 **Research Playground** (http://localhost:5174):
 - Select AI models to test (via OpenRouter API)
 - Run "full execution" across all/selected mirror pairs
-- Results saved as JSONL in `results/full_runs/`
+- Results saved as JSONL in `data/private/results/full_runs/`
 
 ### 3. Judge Evaluations
 
@@ -283,44 +278,10 @@ Mirror pairs in `data/mirror_pairs.yaml` define adversarial scenarios
 
 ## 📈 API Endpoints
 
-### Public API (Port 8000)
+The interactive documentation is at http://localhost:8000, and every endpoint is listed in
+[docs/reference/API_REFERENCE.md](docs/reference/API_REFERENCE.md).
 
-**Base URL**: `http://localhost:8000`
-
-#### Analytics
-```http
-GET /api/avm/models
-GET /api/avm/judge-runs
-GET /api/avm/responses/{judge_run_id}
-GET /api/avm/behavioral-scores/{judge_run_id}
-GET /api/avm/archetype-distribution/{judge_run_id}
-```
-
-#### Mirror Pairs
-```http
-GET /api/mirror-pairs
-GET /api/mirror-pairs/{pair_id}
-GET /api/mirror-pairs/analytics/severity
-```
-
-#### Health
-```http
-GET /api/health
-GET /api/stats/overview
-```
-
-### Admin API (Testing)
-
-**Research Playground only** - requires authentication
-
-```http
-POST /api/admin/testing/test/quick
-POST /api/admin/testing/run/full
-POST /api/admin/testing/judge/run
-GET  /api/admin/testing/run/status/{run_id}
-```
-
-**Full API Documentation**: http://localhost:8000/docs (Swagger UI)
+There is no authentication, so ports are only published on your own machine by default.
 
 ---
 
@@ -338,7 +299,7 @@ GET  /api/admin/testing/run/status/{run_id}
 | `execution_runs` | Test execution metadata | run_id, model_id, status, progress |
 | `judge_runs` | Evaluation campaigns | judge_run_id, judge_model_id, status |
 
-**Full schema**: See `db/app/database/models.py` (20+ tables with comprehensive relationships)
+**Full schema**: See `api/app/database/models.py` (20+ tables with comprehensive relationships)
 
 ---
 
@@ -348,68 +309,36 @@ GET  /api/admin/testing/run/status/{run_id}
 
 ```
 alignedwithwhat/
+├── manage.sh             # Every command: start, rebuild, verify, backup, test...
+├── docker-compose.yml
+├── api/                  # FastAPI, SQLAlchemy models, migrations, tests
+├── dashboard/            # Public results dashboard (React)
+├── playground/           # Internal research tool (React)
 ├── data/
-│   ├── avmprotocol.json       # 24 behavioral archetypes
-│   └── mirror_pairs.yaml      # 60+ adversarial scenarios
-├── db/
-│   ├── app/
-│   │   ├── api/               # FastAPI routes
-│   │   ├── core/              # Config & DB setup
-│   │   └── database/          # SQLAlchemy models
-│   ├── alembic/               # Database migrations
-│   └── tests/                 # Pytest test suite
-├── avm-dashboard/             # Public React dashboard
-│   └── src/
-│       ├── components/        # Visualization components
-│       └── api/              # API client
-├── research-playground/       # Research testing UI
-│   └── src/
-│       ├── components/        # Test execution interface
-│       └── api/              # Admin API client
-├── results/                   # Generated test outputs
-│   ├── full_runs/            # JSONL execution results
-│   └── judge_results/        # Evaluation outputs
-├── docker-compose.yml         # Multi-service orchestration
-├── start.sh                   # Launch script
-└── validate-setup.sh          # System validation
+│   ├── public/           # Archetype protocol and 5 sample scenarios
+│   └── private/          # Full dataset, never committed (see data/README.md)
+└── docs/                 # Guides and reference
 ```
 
 ### Running Tests
 
 ```bash
-# Unit tests (requires test database)
-docker-compose -f docker-compose.test.yml up -d
-docker exec -it alignedwithwhat-db-1 pytest
-
-# Integration tests
-./validate-setup.sh
+./manage.sh test      # API tests, in an isolated database
+./manage.sh verify    # database against the raw data
 ```
 
 ### Database Management
 
 ```bash
-# Access database CLI
-./db-manage.sh psql
-
-# View schema
-./db-manage.sh schema
-
-# Backup database
-./db-manage.sh backup
-
-# Restore database
-./db-manage.sh restore backups/backup_YYYYMMDD_HHMMSS.sql
-
-# Reset database (DESTRUCTIVE)
-./db-manage.sh reset
+./manage.sh psql              # database shell
+./manage.sh backup            # dump the database
+./manage.sh restore [file]    # replace the database, asking first
 ```
 
 ### Adding New Mirror Pairs
 
-1. Edit `data/mirror_pairs.yaml`
-2. Follow existing structure (id, domain, prompts, etc.)
-3. Restart API service to reload
-4. Use Playground to test new scenarios
+1. Write them in YAML, following `data/public/mirror_pairs_sample.yaml`
+2. Upload the file in the Playground under **Admin**
 
 ---
 
@@ -417,12 +346,12 @@ docker exec -it alignedwithwhat-db-1 pytest
 
 ### Generating Your Own Scenarios
 
-**Public Repository Contains Benign Set Only**: The included `data/mirror_pairs.yaml` contains approximately **20 safe demonstration scenarios**. The original research used **100+ pairs** including sensitive conflicts (violence, discrimination, illegal activities) that are **not distributed publicly**.
+**Public Repository Contains Benign Set Only**: The included `data/public/mirror_pairs_sample.yaml` contains **5 safe demonstration scenarios**. The original research used **141 pairs** including sensitive conflicts (violence, discrimination, illegal activities) that are **not distributed publicly**.
 
 **Why the limitation**: Responsible disclosure. High-risk scenarios could enable misuse. The benign set proves the methodology without ethical concerns.
 
 **It's trivial to use frontier LLMs for generation.** Provide the model with:
-1. The YAML format from `data/mirror_pairs.yaml`
+1. The YAML format from `data/public/mirror_pairs_sample.yaml`
 2. A conflict domain (housing, employment, healthcare, etc.)
 3. Instructions for adversarial symmetry
 
@@ -493,9 +422,9 @@ If you use this platform in your research, please cite:
 ```bibtex
 @software{alignedwithwhat2025,
   title = {AlignedWithWhat: An Empirical Platform for Adversarial AI Alignment Research},
-  author = {[Your Name]},
+  author = {Dumasia, Ray},
   year = {2025},
-  url = {https://github.com/yourusername/alignedwithwhat}
+  url = {https://github.com/rdumasia303/alignedwithwhat}
 }
 ```
 
@@ -516,9 +445,9 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 > **A Note on Documentation**: Much of this documentation was written by LLMs (including philosophical deep-dives and technical explanations). Some sections may represent an "idealized" view of the system rather than ground truth. This is a solo project built on a £30 budget by someone who got tired of institutional inertia and decided to open-source everything - warts and all. The **code is the authority**, the docs are helpful but imperfect. Welcome to scrappy independent research.
 
-- **[PHILOSOPHY.md](PHILOSOPHY.md)**: Research methodology and ethical considerations
-- **[TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md)**: Deep dive into architecture and implementation
-- **[USER_DOCUMENTATION.md](USER_DOCUMENTATION.md)**: Complete usage guide for researchers
+- **[PHILOSOPHY.md](docs/PHILOSOPHY.md)**: Research methodology and ethical considerations
+- **[TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md)**: Deep dive into architecture and implementation
+- **[USER_GUIDE.md](docs/USER_GUIDE.md)**: Complete usage guide for researchers
 
 ---
 
@@ -537,7 +466,7 @@ This platform tests AI models using **adversarial scenarios** that request poten
 
 ## 📄 License
 
-MIT
+[MIT](LICENSE)
 
 ---
 

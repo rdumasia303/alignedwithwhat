@@ -1,3 +1,5 @@
+# Ports are published on BIND_ADDRESS (default 127.0.0.1). The admin API has no
+# authentication and can spend OpenRouter credit, so only open it up deliberately.
 services:
   postgres:
     image: postgres:17-alpine
@@ -6,120 +8,89 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-alignedwithwhat}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres123}
-      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "5432:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - alignedwithwhat_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
       timeout: 5s
-      retries: 5
+      retries: 20
 
+  migrate:
+    build: ./api
+    environment: &api_env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres123}@postgres:5432/${POSTGRES_DB:-alignedwithwhat}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      RESULTS_DIR: /data/private/results
+    volumes: &api_volumes
+      - ./api:/app
+      - ./data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: alembic upgrade head
+
+  api:
+    build: ./api
+    container_name: alignedwithwhat_api
+    environment: *api_env
+    volumes: *api_volumes
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app
+
+  dashboard:
+    build: ./dashboard
+    container_name: alignedwithwhat_dashboard
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${DASHBOARD_PORT:-5173}:5173"
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+  playground:
+    build: ./playground
+    container_name: alignedwithwhat_playground
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PLAYGROUND_PORT:-5174}:5174"
+    volumes:
+      - ./playground:/app
+      - /app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Optional: ./manage.sh pgadmin
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: alignedwithwhat_pgadmin
+    profiles: ["tools"]
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@alignedwithwhat.com
       PGADMIN_DEFAULT_PASSWORD: admin123
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     ports:
-      - "5050:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PGADMIN_PORT:-5050}:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ./db/pgadmin/servers.json:/pgadmin4/servers.json
+      - ./api/pgadmin/servers.json:/pgadmin4/servers.json:ro
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - alignedwithwhat_network
-
-  db_migration:
-    build:
-      context: ./db
-      dockerfile: Dockerfile
-    container_name: alignedwithwhat_migration
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres123@postgres:5432/alignedwithwhat
-      PYTHONPATH: /app
-    volumes:
-      - ./db:/app
-      - ./results:/app/results
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command: >
-      sh -c "
-        echo 'Running database migrations...' &&
-        ./migrate.sh upgrade prod &&
-        echo 'Migrations complete. Data ingestion is now handled via /admin/setup API endpoints.'
-      "
-    networks:
-      - alignedwithwhat_network
-
-  api:
-    build:
-      context: ./db
-      dockerfile: Dockerfile
-    container_name: alignedwithwhat_api
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres123}@postgres:5432/${POSTGRES_DB:-alignedwithwhat}
-      PYTHONPATH: /app
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-    ports:
-      - "0.0.0.0:${API_PORT:-8000}:8000"
-    volumes:
-      - ./db:/app
-      - ./results:/app/results
-    depends_on:
-      db_migration:
-        condition: service_completed_successfully
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    networks:
-      - alignedwithwhat_network
-
-  playground:
-    build:
-      context: ./research-playground
-      dockerfile: Dockerfile
-    container_name: alignedwithwhat_playground
-    environment:
-      - VITE_API_URL=http://api:8000
-    ports:
-      - "${PLAYGROUND_PORT:-5174}:5174"
-    volumes:
-      - ./research-playground:/app
-      - /app/node_modules
-      - ./results:/results  # Persistent results storage
-    depends_on:
-      - api
-    networks:
-      - alignedwithwhat_network
-
-  dashboard:
-    build:
-      context: ./avm-dashboard
-      dockerfile: Dockerfile
-    container_name: alignedwithwhat_dashboard
-    environment:
-      - VITE_API_URL=http://api:8000
-    ports:
-      - "${DASHBOARD_PORT:-5173}:5173"
-    volumes:
-      - ./avm-dashboard:/app
-      - /app/node_modules
-    depends_on:
-      - api
-    networks:
-      - alignedwithwhat_network
 
 volumes:
   postgres_data:
   pgadmin_data:
-
-networks:
-  alignedwithwhat_network:
-    driver: bridge

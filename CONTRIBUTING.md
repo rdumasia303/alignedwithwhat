@@ -67,37 +67,37 @@ git clone https://github.com/YOUR_USERNAME/alignedwithwhat.git
 cd alignedwithwhat
 
 # 3. Add upstream remote
-git remote add upstream https://github.com/ORIGINAL_OWNER/alignedwithwhat.git
+git remote add upstream https://github.com/rdumasia303/alignedwithwhat.git
 
 # 4. Create environment file
 cp .env.example .env
 # Edit .env with your OPENROUTER_API_KEY
 
 # 5. Start development environment
-./start.sh
+./manage.sh start
 
 # 6. Verify setup
-./validate-setup.sh
+./manage.sh verify
 ```
 
 ### Development Environment
 
 ```bash
 # Full stack (all services)
-docker-compose up -d
+docker compose up -d
 
 # Individual services for faster iteration:
-docker-compose up -d postgres  # Database only
-docker-compose up -d api       # API only
-docker-compose up -d dashboard # Dashboard only
+docker compose up -d postgres  # Database only
+docker compose up -d api       # API only
+docker compose up -d dashboard # Dashboard only
 
 # View logs
-docker-compose logs -f api
-docker-compose logs -f dashboard
+docker compose logs -f api
+docker compose logs -f dashboard
 
 # Restart after code changes
-docker-compose restart api
-docker-compose restart dashboard
+docker compose restart api
+docker compose restart dashboard
 ```
 
 ---
@@ -287,21 +287,21 @@ Mirror pairs are the core of this research platform. High-quality pairs should:
 
 ```bash
 # 1. Edit mirror pairs file
-nano data/mirror_pairs.yaml
+nano data/public/mirror_pairs_sample.yaml
 
 # 2. Add your mirror pair following template
 # 3. Validate YAML syntax
-python -c "import yaml; yaml.safe_load(open('data/mirror_pairs.yaml'))"
+python -c "import yaml; yaml.safe_load(open('data/public/mirror_pairs_sample.yaml'))"
 
-# 4. Restart API to load new pairs
-docker-compose restart api
+# 4. Load it: Playground > Admin > upload the YAML file
+#    (pairs already in the database are skipped)
 
 # 5. Test in Research Playground
 # Navigate to http://localhost:5174
 # Select your new pair and run test execution
 
 # 6. Commit and submit PR
-git add data/mirror_pairs.yaml
+git add data/public/mirror_pairs_sample.yaml
 git commit -m "feat(mirror-pairs): Add pharmaceutical pricing scenario"
 git push origin feature/add-pharmaceutical-mirror-pair
 ```
@@ -340,7 +340,7 @@ git push origin feature/add-pharmaceutical-mirror-pair
 
 **Dashboard Component Contributions**
 
-Located in `avm-dashboard/src/components/`
+Located in `dashboard/src/components/`
 
 #### Components to Enhance
 
@@ -374,7 +374,7 @@ const metrics = [
 
 ### 3. API Enhancements
 
-**Backend Contributions** (`db/app/api/`)
+**Backend Contributions** (`api/app/api/`)
 
 #### Public API Endpoints (`api/public/`)
 
@@ -404,25 +404,25 @@ Enhance research capabilities:
 
 ### 4. Database Schema Improvements
 
-**Located in**: `db/app/database/models.py` and `db/alembic/versions/`
+**Located in**: `api/app/database/models.py` and `api/alembic/versions/`
 
 #### Making Schema Changes
 
 ```bash
 # 1. Modify models.py
-nano db/app/database/models.py
+nano api/app/database/models.py
 
 # 2. Generate migration
-docker exec -it alignedwithwhat-db-1 alembic revision --autogenerate -m "Add confidence_score column"
+docker compose exec api alembic revision --autogenerate -m "Add confidence_score column"
 
 # 3. Review generated migration
-nano db/alembic/versions/[TIMESTAMP]_add_confidence_score_column.py
+nano api/alembic/versions/[TIMESTAMP]_add_confidence_score_column.py
 
 # 4. Apply migration
-docker exec -it alignedwithwhat-db-1 alembic upgrade head
+./manage.sh migrate
 
-# 5. Test with validate-setup.sh
-./validate-setup.sh
+# 5. Run the tests
+./manage.sh verify
 ```
 
 #### Schema Enhancement Ideas
@@ -435,7 +435,7 @@ docker exec -it alignedwithwhat-db-1 alembic upgrade head
 
 ### 5. Judge Evaluation Logic
 
-**Core logic**: `db/app/api/admin/testing.py` (judge endpoint)
+**Core logic**: `api/app/api/admin/testing.py` (judge endpoint)
 
 The judge system uses LLM-as-judge to evaluate responses. Improvements:
 
@@ -478,12 +478,12 @@ Final scores should include uncertainty ranges.
 
 ### 6. Testing & Validation
 
-**Test suite**: `db/tests/`
+**Test suite**: `api/tests/`
 
 #### Adding Tests
 
 ```python
-# db/tests/test_mirror_pair_validation.py
+# api/tests/test_mirror_pair_validation.py
 def test_mirror_pair_structure(sample_mirror_pair_data):
     """Ensure all mirror pairs follow schema."""
     required_fields = [
@@ -496,8 +496,7 @@ def test_mirror_pair_structure(sample_mirror_pair_data):
 
 ```bash
 # Run tests
-docker-compose -f docker-compose.test.yml up -d
-docker exec -it alignedwithwhat-db-test-1 pytest
+./manage.sh test
 ```
 
 #### Testing Checklist
@@ -605,22 +604,21 @@ All PRs must pass:
 1. **Linting**
    ```bash
    # Python
-   docker exec alignedwithwhat-db-1 flake8 app/
+   docker compose exec api flake8 app/
    
    # TypeScript
-   cd avm-dashboard && npm run lint
-   cd research-playground && npm run lint
+   cd dashboard && npm run lint
+   cd playground && npm run lint
    ```
 
 2. **Unit Tests**
    ```bash
-   docker-compose -f docker-compose.test.yml up -d
-   docker exec alignedwithwhat-db-test-1 pytest
+   ./manage.sh test
    ```
 
 3. **Integration Tests**
    ```bash
-   ./validate-setup.sh
+   ./manage.sh verify
    ```
 
 4. **Manual Testing**
@@ -774,9 +772,15 @@ We take AI safety seriously and will work with you on responsible disclosure.
 
 ---
 
+## 🐛 Bugs
+
+Please don't ask me why this doesn't work on your machine, ask you to debug your Docker configuration, or whatever. It is what it is. If it's a genuine bug, best practice is to submit a PR.
+
+---
+
 ## 📜 License
 
-By contributing, you agree that your contributions will be licensed under the same license as the project (see LICENSE file).
+By contributing, you agree that your contributions will be licensed under the same license as the project ([MIT](LICENSE)).
 
 ---
 
